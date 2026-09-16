@@ -4,6 +4,8 @@ const path = require('path');
 
 const root = __dirname;
 const port = Number(process.env.PORT || process.argv[2] || 3000);
+const worksDirectory = path.join(root, 'images', 'our-works');
+const workImageExtensions = new Set(['.gif', '.jpeg', '.jpg', '.png', '.webp']);
 
 const contentTypes = {
   '.css': 'text/css; charset=utf-8',
@@ -39,6 +41,30 @@ const server = http.createServer((req, res) => {
     pathname = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
   } catch {
     send(res, 400, 'Bad request');
+    return;
+  }
+
+  if (pathname === '/api/works') {
+    fs.readdir(worksDirectory, { withFileTypes: true }, (readError, entries) => {
+      if (readError) {
+        send(res, 500, 'Unable to read works gallery');
+        return;
+      }
+
+      const files = entries
+        .filter((entry) => entry.isFile() && workImageExtensions.has(path.extname(entry.name).toLowerCase()))
+        .map((entry) => entry.name)
+        .sort((left, right) => left.localeCompare(right, 'en', { numeric: true }));
+      const body = JSON.stringify({ files });
+
+      res.writeHead(200, {
+        'Content-Type': 'application/json; charset=utf-8',
+        'Content-Length': Buffer.byteLength(body),
+        'Cache-Control': 'no-cache',
+        'X-Content-Type-Options': 'nosniff',
+      });
+      res.end(req.method === 'HEAD' ? undefined : body);
+    });
     return;
   }
 

@@ -1,0 +1,27 @@
+HOW TO ADD PHOTOS TO "OUR WORKS"
+=================================
+
+1. Prepare the picture as JPG, JPEG, PNG, WebP, or GIF.
+   For faster loading, use JPG or WebP and keep it below about 2 MB.
+
+2. Give it a meaningful filename, for example:
+   ag-mermer-metbex.jpg
+   qara-qranit-pilleken.jpg
+
+3. Copy it into this folder:
+   images\our-works
+
+4. Run the website locally:
+   npm start
+
+5. Open these addresses to check it:
+   http://localhost:3000/
+   http://localhost:3000/works.html
+
+The full "Our Works" page automatically shows every supported image in the
+folder. New filenames automatically become the displayed title. The homepage
+continues to show the six selected preview pictures.
+
+To publish the changes, commit and push the new image to GitHub, then deploy
+the project to Railway. If you prefer, add the files to the folder and ask
+Codex to publish them.

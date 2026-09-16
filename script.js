@@ -4,7 +4,6 @@ document.documentElement.classList.add("js");
   "use strict";
 
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-  const reveals = document.querySelectorAll(".reveal");
   const parallaxFrames = document.querySelectorAll("[data-parallax]");
   const veinSvg = document.querySelector("#vein-thread");
   const veinPath = document.querySelector("#vein-path");
@@ -13,7 +12,6 @@ document.documentElement.classList.add("js");
   const lightboxImage = document.querySelector("#lightbox-image");
   const lightboxCaption = document.querySelector("#lightbox-caption");
   const lightboxClose = document.querySelector(".lightbox-close");
-  const workButtons = document.querySelectorAll(".work-open");
 
   let pathLength = 0;
   let ticking = false;
@@ -22,6 +20,7 @@ document.documentElement.classList.add("js");
   const clamp = (value, min, max) => Math.min(Math.max(value, min), max);
 
   function setupReveals() {
+    const reveals = document.querySelectorAll(".reveal:not(.is-visible)");
     if (reduceMotion.matches || !("IntersectionObserver" in window)) {
       reveals.forEach((element) => element.classList.add("is-visible"));
       return;
@@ -44,18 +43,19 @@ document.documentElement.classList.add("js");
   function setupLightbox() {
     if (!lightbox || !lightboxImage || !lightboxCaption || !lightboxClose) return;
 
-    workButtons.forEach((button) => {
-      button.addEventListener("click", () => {
-        const sourceImage = button.querySelector("img");
-        if (!sourceImage) return;
+    document.addEventListener("click", (event) => {
+      const button = event.target.closest(".work-open");
+      if (!button) return;
 
-        lastLightboxTrigger = button;
-        lightboxImage.src = sourceImage.currentSrc || sourceImage.src;
-        lightboxImage.alt = sourceImage.alt;
-        lightboxCaption.textContent = button.dataset.title || sourceImage.alt;
-        lightbox.showModal();
-        lightboxClose.focus();
-      });
+      const sourceImage = button.querySelector("img");
+      if (!sourceImage) return;
+
+      lastLightboxTrigger = button;
+      lightboxImage.src = sourceImage.currentSrc || sourceImage.src;
+      lightboxImage.alt = sourceImage.alt;
+      lightboxCaption.textContent = button.dataset.title || sourceImage.alt;
+      lightbox.showModal();
+      lightboxClose.focus();
     });
 
     lightboxClose.addEventListener("click", () => lightbox.close());
@@ -141,6 +141,7 @@ document.documentElement.classList.add("js");
 
   setupReveals();
   setupLightbox();
+  document.addEventListener("works:rendered", setupReveals);
   buildVein();
 
   window.addEventListener("scroll", requestMotionUpdate, { passive: true });

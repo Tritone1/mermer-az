@@ -1,10 +1,10 @@
-(() => {
+(async () => {
   "use strict";
 
   const gallery = document.querySelector(".works-grid");
   if (!gallery) return;
 
-  const allWorks = [
+  const knownWorks = [
     ["work-01.jpg", "Daş əlüzyuyanlar", "İnteryer detalı"],
     ["work-02.jpg", "Qranit eksteryer pillələri", "Eksteryer"],
     ["work-03.jpg", "Əyri giriş pillələri", "Eksteryer"],
@@ -47,16 +47,37 @@
     ["work-40.jpg", "Daş anbarı və seçim sahəsi", "Daş kolleksiyası"],
   ];
 
+  const knownWorkByFile = new Map(knownWorks.map((work) => [work[0], work]));
+  const titleFromFilename = (file) => {
+    const name = file.replace(/\.[^.]+$/, "").replace(/[-_]+/g, " ").trim();
+    const numberedWork = name.match(/^work\s+(\d+)$/i);
+    if (numberedWork) return `İş ${numberedWork[1]}`;
+    return name.replace(/\b\w/g, (letter) => letter.toUpperCase());
+  };
+
+  let allWorks = knownWorks;
+  try {
+    const response = await fetch("/api/works", { cache: "no-store" });
+    if (!response.ok) throw new Error(`Gallery request failed: ${response.status}`);
+    const { files } = await response.json();
+    if (!Array.isArray(files)) throw new Error("Invalid gallery response");
+    allWorks = files.map((file) => knownWorkByFile.get(file) || [file, titleFromFilename(file), "Yeni iş"]);
+  } catch (error) {
+    console.warn("Using the built-in works gallery:", error);
+  }
+
   const isWorksPage = Boolean(gallery.closest(".works--page"));
-  const previewIndexes = [22, 10, 0, 2, 12, 15];
-  const works = isWorksPage ? allWorks : previewIndexes.map((index) => allWorks[index]);
+  const previewFiles = ["work-23.jpg", "work-11.jpg", "work-01.jpg", "work-03.jpg", "work-13.jpg", "work-16.jpg"];
+  const works = isWorksPage
+    ? allWorks
+    : previewFiles.map((file) => knownWorkByFile.get(file)).filter(Boolean);
 
   gallery.replaceChildren();
 
   works.forEach(([file, title, category], index) => {
     const number = isWorksPage
       ? String(index + 1).padStart(2, "0")
-      : String(previewIndexes[index] + 1).padStart(2, "0");
+      : file.match(/\d+/)?.[0] || String(index + 1).padStart(2, "0");
     const figure = document.createElement("figure");
     const layoutClass = index === 0
       ? " work-card--hero"
@@ -79,4 +100,6 @@
     `;
     gallery.appendChild(figure);
   });
+
+  document.dispatchEvent(new CustomEvent("works:rendered"));
 })();
