@@ -47,7 +47,7 @@
         const card = document.createElement("article");
         card.className = "admin-card";
         const image = document.createElement("img");
-        image.src = work.url;
+        image.src = `/uploads/${encodeURIComponent(work.file)}`;
         image.alt = work.title;
         image.loading = "lazy";
         const content = document.createElement("div");
@@ -65,7 +65,7 @@
           try {
             await request("/api/admin/delete", {
               method: "POST",
-              body: JSON.stringify({ publicId: work.publicId }),
+              body: JSON.stringify({ id: work.id }),
             });
             await loadWorks();
           } catch (error) {
@@ -128,17 +128,13 @@
         if (file.size > 15 * 1024 * 1024) throw new Error(`${file.name} 15 MB-dan böyükdür.`);
         const title = files.length === 1 && singleTitle ? singleTitle : filenameTitle(file);
         progress.textContent = `${index + 1} / ${files.length}: ${file.name} yüklənir…`;
-        const signed = await request("/api/admin/sign-upload", {
-          method: "POST",
-          body: JSON.stringify({ title, category }),
-        });
         const formData = new FormData();
-        formData.append("file", file);
-        formData.append("api_key", signed.apiKey);
-        formData.append("signature", signed.signature);
-        Object.entries(signed.parameters).forEach(([key, value]) => formData.append(key, value));
-        const upload = await fetch(`https://api.cloudinary.com/v1_1/${signed.cloudName}/image/upload`, {
+        formData.append("photo", file);
+        formData.append("title", title);
+        formData.append("category", category);
+        const upload = await fetch("/api/admin/upload", {
           method: "POST",
+          credentials: "same-origin",
           body: formData,
         });
         const result = await upload.json().catch(() => ({}));

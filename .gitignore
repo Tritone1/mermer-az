@@ -45,6 +45,7 @@ Thumbs.db
 # Generated files
 .turbo/
 dist/
+uploads/
 
 # Environment
 .env

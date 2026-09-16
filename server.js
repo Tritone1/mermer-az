@@ -6,17 +6,23 @@ const path = require('path');
 const root = __dirname;
 const port = Number(process.env.PORT || process.argv[2] || 3000);
 const worksDirectory = path.join(root, 'images', 'our-works');
+const volumeMount = process.env.RAILWAY_VOLUME_MOUNT_PATH || '';
+const uploadsDirectory = volumeMount || path.join(root, 'uploads');
+const metadataPath = path.join(uploadsDirectory, 'works.json');
 const workImageExtensions = new Set(['.gif', '.jpeg', '.jpg', '.png', '.webp']);
-const cloudName = process.env.CLOUDINARY_CLOUD_NAME || '';
-const cloudinaryKey = process.env.CLOUDINARY_API_KEY || '';
-const cloudinarySecret = process.env.CLOUDINARY_API_SECRET || '';
 const adminPassword = process.env.ADMIN_PASSWORD || '';
 const sessionSecret = process.env.ADMIN_SESSION_SECRET || '';
-const cloudFolder = 'mermer-works';
 const sessionLifetimeSeconds = 12 * 60 * 60;
+const maximumUploadBytes = 15 * 1024 * 1024;
 const loginAttempts = new Map();
 
-let cloudWorksCache = { expiresAt: 0, works: [] };
+let storageReady = false;
+try {
+  fs.mkdirSync(uploadsDirectory, { recursive: true });
+  storageReady = true;
+} catch (error) {
+  console.error('Upload storage unavailable:', error.message);
+}
 
 const contentTypes = {
   '.css': 'text/css; charset=utf-8',
@@ -31,6 +37,13 @@ const contentTypes = {
   '.svg': 'image/svg+xml',
   '.webp': 'image/webp',
 };
+
+const uploadTypes = new Map([
+  ['image/gif', '.gif'],
+  ['image/jpeg', '.jpg'],
+  ['image/png', '.png'],
+  ['image/webp', '.webp'],
+]);
 
 function send(res, status, body, type = 'text/plain; charset=utf-8', headers = {}) {
   res.writeHead(status, {
@@ -50,7 +63,6 @@ function readJson(req, limit = 64 * 1024) {
   return new Promise((resolve, reject) => {
     const chunks = [];
     let size = 0;
-
     req.on('data', (chunk) => {
       size += chunk.length;
       if (size > limit) {
@@ -71,27 +83,27 @@ function readJson(req, limit = 64 * 1024) {
   });
 }
 
-function cloudinaryConfigured() {
-  return Boolean(cloudName && cloudinaryKey && cloudinarySecret);
+async function readUploadForm(req) {
+  const contentLength = Number(req.headers['content-length'] || 0);
+  if (contentLength > maximumUploadBytes + 128 * 1024) throw new Error('Image is larger than 15 MB');
+  const webRequest = new Request('http://localhost/api/admin/upload', {
+    method: 'POST',
+    headers: req.headers,
+    body: req,
+    duplex: 'half',
+  });
+  return webRequest.formData();
 }
 
 function adminConfigured() {
-  return Boolean(adminPassword && sessionSecret && cloudinaryConfigured());
+  const persistentStorageAvailable = process.env.NODE_ENV !== 'production' || Boolean(volumeMount);
+  return Boolean(adminPassword && sessionSecret && storageReady && persistentStorageAvailable);
 }
 
 function safeEqual(left, right) {
   const leftBuffer = Buffer.from(String(left));
   const rightBuffer = Buffer.from(String(right));
   return leftBuffer.length === rightBuffer.length && crypto.timingSafeEqual(leftBuffer, rightBuffer);
-}
-
-function cloudinarySignature(parameters) {
-  const payload = Object.entries(parameters)
-    .filter(([, value]) => value !== undefined && value !== null && value !== '')
-    .sort(([left], [right]) => left.localeCompare(right))
-    .map(([key, value]) => `${key}=${value}`)
-    .join('&');
-  return crypto.createHash('sha1').update(`${payload}${cloudinarySecret}`).digest('hex');
 }
 
 function createSessionToken() {
@@ -111,8 +123,7 @@ function getCookie(req, name) {
 
 function isAuthenticated(req) {
   if (!adminConfigured()) return false;
-  const token = getCookie(req, 'mermer_admin');
-  const [expiresText, signature = ''] = token.split('.');
+  const [expiresText, signature = ''] = getCookie(req, 'mermer_admin').split('.');
   const expires = Number(expiresText);
   if (!Number.isFinite(expires) || expires <= Math.floor(Date.now() / 1000)) return false;
   const expected = crypto.createHmac('sha256', sessionSecret).update(expiresText).digest('hex');
@@ -128,57 +139,43 @@ function requireAdmin(req, res) {
 }
 
 function cleanText(value, fallback, maximum = 100) {
-  const cleaned = String(value || '').replace(/[|=<>]/g, '').trim().slice(0, maximum);
+  const cleaned = String(value || '').replace(/[<>]/g, '').trim().slice(0, maximum);
   return cleaned || fallback;
 }
 
-function slugify(value) {
-  return String(value || 'new-work')
-    .normalize('NFKD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-    .slice(0, 55) || 'new-work';
+function titleFromFilename(filename) {
+  return path.basename(filename, path.extname(filename)).replace(/[-_]+/g, ' ').trim()
+    .replace(/\b\w/g, (letter) => letter.toUpperCase()) || 'Yeni iş';
 }
 
-function titleFromPublicId(publicId) {
-  return publicId.split('/').pop().replace(/-\d{10,}$/, '').replace(/[-_]+/g, ' ')
-    .replace(/\b\w/g, (letter) => letter.toUpperCase());
+function validImageBytes(buffer, mimeType) {
+  if (mimeType === 'image/jpeg') return buffer.length >= 3 && buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff;
+  if (mimeType === 'image/png') return buffer.length >= 8 && buffer.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
+  if (mimeType === 'image/gif') return buffer.length >= 6 && ['GIF87a', 'GIF89a'].includes(buffer.subarray(0, 6).toString('ascii'));
+  if (mimeType === 'image/webp') return buffer.length >= 12 && buffer.subarray(0, 4).toString('ascii') === 'RIFF' && buffer.subarray(8, 12).toString('ascii') === 'WEBP';
+  return false;
 }
 
-async function cloudinaryRequest(url, options = {}) {
-  const response = await fetch(url, options);
-  const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(data.error?.message || `Cloudinary request failed: ${response.status}`);
-  return data;
+async function getUploadedWorks() {
+  try {
+    const data = JSON.parse(await fs.promises.readFile(metadataPath, 'utf8'));
+    return Array.isArray(data) ? data : [];
+  } catch (error) {
+    if (error.code !== 'ENOENT') console.error('Unable to read upload metadata:', error.message);
+    return [];
+  }
 }
 
-async function getCloudWorks(force = false) {
-  if (!cloudinaryConfigured()) return [];
-  if (!force && cloudWorksCache.expiresAt > Date.now()) return cloudWorksCache.works;
-
-  const query = new URLSearchParams({
-    prefix: `${cloudFolder}/`,
-    max_results: '500',
-    context: 'true',
-    direction: 'desc',
-  });
-  const authorization = Buffer.from(`${cloudinaryKey}:${cloudinarySecret}`).toString('base64');
-  const data = await cloudinaryRequest(
-    `https://api.cloudinary.com/v1_1/${encodeURIComponent(cloudName)}/resources/image/upload?${query}`,
-    { headers: { Authorization: `Basic ${authorization}` } },
-  );
-
-  const works = (data.resources || []).map((resource) => ({
-    source: 'cloudinary',
-    publicId: resource.public_id,
-    url: resource.secure_url,
-    title: resource.context?.custom?.title || titleFromPublicId(resource.public_id),
-    category: resource.context?.custom?.category || 'Yeni iş',
-  }));
-  cloudWorksCache = { expiresAt: Date.now() + 30_000, works };
-  return works;
+async function saveUploadedWorks(works) {
+  const temporaryPath = `${metadataPath}.${process.pid}.tmp`;
+  await fs.promises.writeFile(temporaryPath, JSON.stringify(works, null, 2), 'utf8');
+  try {
+    await fs.promises.rename(temporaryPath, metadataPath);
+  } catch (error) {
+    if (process.platform !== 'win32') throw error;
+    await fs.promises.rm(metadataPath, { force: true });
+    await fs.promises.rename(temporaryPath, metadataPath);
+  }
 }
 
 async function getLocalWorks() {
@@ -192,14 +189,14 @@ async function getLocalWorks() {
 async function handleApi(req, res, pathname) {
   if (pathname === '/api/works' && (req.method === 'GET' || req.method === 'HEAD')) {
     try {
-      const localWorks = await getLocalWorks();
-      let cloudWorks = [];
-      try {
-        cloudWorks = await getCloudWorks();
-      } catch (error) {
-        console.error('Cloudinary gallery error:', error.message);
-      }
-      const body = JSON.stringify({ works: [...cloudWorks, ...localWorks] });
+      const [localWorks, uploadedWorks] = await Promise.all([getLocalWorks(), getUploadedWorks()]);
+      const onlineWorks = uploadedWorks.map((work) => ({
+        source: 'upload',
+        url: `/uploads/${encodeURIComponent(work.file)}`,
+        title: work.title,
+        category: work.category,
+      }));
+      const body = JSON.stringify({ works: [...onlineWorks, ...localWorks] });
       res.writeHead(200, {
         'Content-Type': 'application/json; charset=utf-8',
         'Content-Length': Buffer.byteLength(body),
@@ -214,7 +211,11 @@ async function handleApi(req, res, pathname) {
   }
 
   if (pathname === '/api/admin/status' && req.method === 'GET') {
-    sendJson(res, 200, { configured: adminConfigured(), authenticated: isAuthenticated(req) });
+    sendJson(res, 200, {
+      configured: adminConfigured(),
+      authenticated: isAuthenticated(req),
+      volumeConnected: Boolean(volumeMount),
+    });
     return true;
   }
 
@@ -223,14 +224,12 @@ async function handleApi(req, res, pathname) {
       sendJson(res, 503, { error: 'Admin uploads are not configured yet' });
       return true;
     }
-
     const client = req.socket.remoteAddress || 'unknown';
     const attempt = loginAttempts.get(client) || { failures: 0, blockedUntil: 0 };
     if (attempt.blockedUntil > Date.now()) {
       sendJson(res, 429, { error: 'Too many attempts. Try again later.' });
       return true;
     }
-
     try {
       const { password } = await readJson(req);
       if (!safeEqual(password || '', adminPassword)) {
@@ -240,7 +239,6 @@ async function handleApi(req, res, pathname) {
         sendJson(res, 401, { error: 'Incorrect password' });
         return true;
       }
-
       loginAttempts.delete(client);
       const secure = String(req.headers['x-forwarded-proto'] || '').includes('https') ? '; Secure' : '';
       const cookie = `mermer_admin=${encodeURIComponent(createSessionToken())}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${sessionLifetimeSeconds}${secure}`;
@@ -260,31 +258,40 @@ async function handleApi(req, res, pathname) {
 
   if (pathname === '/api/admin/works' && req.method === 'GET') {
     if (!requireAdmin(req, res)) return true;
-    try {
-      sendJson(res, 200, { works: await getCloudWorks(true) });
-    } catch (error) {
-      sendJson(res, 502, { error: error.message });
-    }
+    sendJson(res, 200, { works: await getUploadedWorks() });
     return true;
   }
 
-  if (pathname === '/api/admin/sign-upload' && req.method === 'POST') {
+  if (pathname === '/api/admin/upload' && req.method === 'POST') {
     if (!requireAdmin(req, res)) return true;
+    let storedPath = '';
     try {
-      const input = await readJson(req);
-      const title = cleanText(input.title, 'Yeni iş');
-      const category = cleanText(input.category, 'Yeni iş', 60);
-      const timestamp = Math.floor(Date.now() / 1000);
-      const publicId = `${cloudFolder}/${slugify(title)}-${Date.now()}`;
-      const context = `title=${title}|category=${category}`;
-      const parameters = { context, public_id: publicId, timestamp };
-      sendJson(res, 200, {
-        apiKey: cloudinaryKey,
-        cloudName,
-        parameters,
-        signature: cloudinarySignature(parameters),
-      });
+      const form = await readUploadForm(req);
+      const photo = form.get('photo');
+      if (!photo || typeof photo.arrayBuffer !== 'function') throw new Error('Choose an image to upload');
+      if (photo.size > maximumUploadBytes) throw new Error('Image is larger than 15 MB');
+      const extension = uploadTypes.get(photo.type);
+      if (!extension) throw new Error('Only JPG, PNG, WebP, and GIF images are allowed');
+      const buffer = Buffer.from(await photo.arrayBuffer());
+      if (!validImageBytes(buffer, photo.type)) throw new Error('The selected file is not a valid image');
+
+      const id = crypto.randomUUID();
+      const file = `${Date.now()}-${id}${extension}`;
+      storedPath = path.join(uploadsDirectory, file);
+      await fs.promises.writeFile(storedPath, buffer, { flag: 'wx' });
+      const work = {
+        id,
+        file,
+        title: cleanText(form.get('title'), titleFromFilename(photo.name)),
+        category: cleanText(form.get('category'), 'Yeni iş', 60),
+        createdAt: new Date().toISOString(),
+      };
+      const works = await getUploadedWorks();
+      works.unshift(work);
+      await saveUploadedWorks(works);
+      sendJson(res, 201, { work });
     } catch (error) {
+      if (storedPath) await fs.promises.rm(storedPath, { force: true }).catch(() => {});
       sendJson(res, 400, { error: error.message });
     }
     return true;
@@ -293,31 +300,48 @@ async function handleApi(req, res, pathname) {
   if (pathname === '/api/admin/delete' && req.method === 'POST') {
     if (!requireAdmin(req, res)) return true;
     try {
-      const { publicId } = await readJson(req);
-      if (typeof publicId !== 'string' || !publicId.startsWith(`${cloudFolder}/`)) {
-        sendJson(res, 400, { error: 'Invalid image identifier' });
+      const { id } = await readJson(req);
+      const works = await getUploadedWorks();
+      const work = works.find((item) => item.id === id);
+      if (!work) {
+        sendJson(res, 404, { error: 'Image not found' });
         return true;
       }
-      const timestamp = Math.floor(Date.now() / 1000);
-      const parameters = { public_id: publicId, timestamp };
-      const body = new URLSearchParams({
-        ...parameters,
-        api_key: cloudinaryKey,
-        signature: cloudinarySignature(parameters),
-      });
-      const result = await cloudinaryRequest(
-        `https://api.cloudinary.com/v1_1/${encodeURIComponent(cloudName)}/image/destroy`,
-        { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body },
-      );
-      cloudWorksCache.expiresAt = 0;
-      sendJson(res, 200, { ok: result.result === 'ok' || result.result === 'not found' });
+      const remaining = works.filter((item) => item.id !== id);
+      await saveUploadedWorks(remaining);
+      await fs.promises.rm(path.join(uploadsDirectory, path.basename(work.file)), { force: true });
+      sendJson(res, 200, { ok: true });
     } catch (error) {
-      sendJson(res, 502, { error: error.message });
+      sendJson(res, 400, { error: error.message });
     }
     return true;
   }
 
   return false;
+}
+
+function serveFile(req, res, filePath, cacheControl = 'public, max-age=86400') {
+  fs.stat(filePath, (statError, stats) => {
+    if (statError || !stats.isFile()) {
+      send(res, 404, 'Not found');
+      return;
+    }
+    const extension = path.extname(filePath).toLowerCase();
+    res.writeHead(200, {
+      'Content-Type': contentTypes[extension] || 'application/octet-stream',
+      'Content-Length': stats.size,
+      'Cache-Control': cacheControl,
+      'X-Content-Type-Options': 'nosniff',
+      'Referrer-Policy': 'strict-origin-when-cross-origin',
+    });
+    if (req.method === 'HEAD') {
+      res.end();
+      return;
+    }
+    const stream = fs.createReadStream(filePath);
+    stream.on('error', () => res.destroy());
+    stream.pipe(res);
+  });
 }
 
 const server = http.createServer(async (req, res) => {
@@ -340,47 +364,26 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
+  if (pathname.startsWith('/uploads/')) {
+    const filename = pathname.slice('/uploads/'.length);
+    if (!filename || filename !== path.basename(filename) || !workImageExtensions.has(path.extname(filename).toLowerCase())) {
+      send(res, 404, 'Not found');
+      return;
+    }
+    serveFile(req, res, path.join(uploadsDirectory, filename));
+    return;
+  }
+
   if (pathname === '/') pathname = '/index.html';
   if (pathname === '/admin') pathname = '/admin.html';
   const relativePath = pathname.replace(/^[/\\]+/, '');
   const filePath = path.resolve(root, relativePath);
   const rootPrefix = root.endsWith(path.sep) ? root : `${root}${path.sep}`;
-
   if (filePath !== root && !filePath.startsWith(rootPrefix)) {
     send(res, 403, 'Forbidden');
     return;
   }
-
-  fs.stat(filePath, (statError, stats) => {
-    if (statError || !stats.isFile()) {
-      send(res, 404, 'Not found');
-      return;
-    }
-
-    const extension = path.extname(filePath).toLowerCase();
-    const contentType = contentTypes[extension] || 'application/octet-stream';
-    const cacheControl = extension === '.html' ? 'no-cache' : 'public, max-age=86400';
-
-    res.writeHead(200, {
-      'Content-Type': contentType,
-      'Content-Length': stats.size,
-      'Cache-Control': cacheControl,
-      'X-Content-Type-Options': 'nosniff',
-      'Referrer-Policy': 'strict-origin-when-cross-origin',
-    });
-
-    if (req.method === 'HEAD') {
-      res.end();
-      return;
-    }
-
-    const stream = fs.createReadStream(filePath);
-    stream.on('error', () => {
-      if (!res.headersSent) send(res, 500, 'Server error');
-      else res.destroy();
-    });
-    stream.pipe(res);
-  });
+  serveFile(req, res, filePath, path.extname(filePath).toLowerCase() === '.html' ? 'no-cache' : 'public, max-age=86400');
 });
 
 server.listen(port, '0.0.0.0', () => {

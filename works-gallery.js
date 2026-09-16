@@ -69,7 +69,7 @@
     const { works: listedWorks } = await response.json();
     if (!Array.isArray(listedWorks)) throw new Error("Invalid gallery response");
     allWorks = listedWorks.map((work) => {
-      if (work.source === "cloudinary") {
+      if (work.source === "upload" || work.source === "cloudinary") {
         return [work.url, work.title || "Yeni iş", work.category || "Yeni iş"];
       }
       return knownWorkByFile.get(work.file)
