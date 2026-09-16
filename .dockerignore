@@ -1,0 +1,12 @@
+.git
+.gitignore
+.next
+node_modules
+public
+app
+lib
+scripts
+.env
+.env.*
+*.log
+*.zip
