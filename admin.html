@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="az">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <link rel="stylesheet" href="admin.css" />
+    <script src="admin.js" defer></script>
+    <title>İşləri idarə et — Mərmər</title>
+  </head>
+  <body>
+    <header class="admin-header">
+      <a href="index.html">← Sayta qayıt</a>
+      <span>Mərmər / Admin</span>
+      <button id="logout-button" type="button" hidden>Çıxış</button>
+    </header>
+
+    <main class="admin-shell">
+      <section class="admin-intro">
+        <p>Portfolio idarəetməsi</p>
+        <h1>İş şəkilləri</h1>
+      </section>
+
+      <section class="panel" id="setup-panel" hidden>
+        <h2>Quraşdırma tamamlanmayıb</h2>
+        <p>Railway Variables bölməsinə Cloudinary məlumatlarını və admin şifrəsini əlavə edin.</p>
+        <code>CLOUDINARY_CLOUD_NAME</code>
+        <code>CLOUDINARY_API_KEY</code>
+        <code>CLOUDINARY_API_SECRET</code>
+        <code>ADMIN_PASSWORD</code>
+        <code>ADMIN_SESSION_SECRET</code>
+      </section>
+
+      <section class="panel login-panel" id="login-panel" hidden>
+        <h2>Admin girişi</h2>
+        <form id="login-form">
+          <label for="password">Şifrə</label>
+          <input id="password" name="password" type="password" autocomplete="current-password" required />
+          <button type="submit">Daxil ol</button>
+        </form>
+      </section>
+
+      <section id="dashboard" hidden>
+        <div class="panel upload-panel">
+          <div>
+            <p class="eyebrow">Yeni şəkillər</p>
+            <h2>Portfolioya əlavə et</h2>
+          </div>
+          <form id="upload-form">
+            <label for="photos">Şəkillər</label>
+            <input id="photos" name="photos" type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple required />
+
+            <div class="field-row">
+              <div>
+                <label for="title">Başlıq <span>(bir şəkil üçün)</span></label>
+                <input id="title" name="title" type="text" maxlength="100" placeholder="Mərmər pilləkən" />
+              </div>
+              <div>
+                <label for="category">Kateqoriya</label>
+                <input id="category" name="category" type="text" maxlength="60" value="Yeni iş" />
+              </div>
+            </div>
+
+            <button type="submit">Şəkilləri yüklə</button>
+            <p class="upload-progress" id="upload-progress" aria-live="polite"></p>
+          </form>
+        </div>
+
+        <div class="admin-list-heading">
+          <div>
+            <p class="eyebrow">Cloudinary</p>
+            <h2>Onlayn əlavə edilənlər</h2>
+          </div>
+          <button id="refresh-button" type="button">Yenilə</button>
+        </div>
+        <div class="admin-grid" id="admin-grid" aria-live="polite"></div>
+      </section>
+
+      <p class="message" id="message" role="status" aria-live="polite"></p>
+    </main>
+  </body>
+</html>

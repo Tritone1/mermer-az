@@ -831,6 +831,24 @@ body.works-page {
   border: 0;
 }
 
+.works-back {
+  display: inline-flex;
+  align-items: center;
+  margin-bottom: 2rem;
+  color: var(--ink, #17181a);
+  font-family: "Roboto Mono", monospace;
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
+  text-decoration: none;
+  text-transform: uppercase;
+  border-bottom: 1px solid currentColor;
+  padding-bottom: 0.35rem;
+}
+
+.works-back:hover {
+  opacity: 0.58;
+}
+
 @media (max-width: 760px) {
   :root {
     --header-height: 4.25rem;

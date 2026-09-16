@@ -48,6 +48,13 @@
   ];
 
   const knownWorkByFile = new Map(knownWorks.map((work) => [work[0], work]));
+  const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (character) => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#039;",
+  })[character]);
   const titleFromFilename = (file) => {
     const name = file.replace(/\.[^.]+$/, "").replace(/[-_]+/g, " ").trim();
     const numberedWork = name.match(/^work\s+(\d+)$/i);
@@ -59,9 +66,15 @@
   try {
     const response = await fetch("/api/works", { cache: "no-store" });
     if (!response.ok) throw new Error(`Gallery request failed: ${response.status}`);
-    const { files } = await response.json();
-    if (!Array.isArray(files)) throw new Error("Invalid gallery response");
-    allWorks = files.map((file) => knownWorkByFile.get(file) || [file, titleFromFilename(file), "Yeni iş"]);
+    const { works: listedWorks } = await response.json();
+    if (!Array.isArray(listedWorks)) throw new Error("Invalid gallery response");
+    allWorks = listedWorks.map((work) => {
+      if (work.source === "cloudinary") {
+        return [work.url, work.title || "Yeni iş", work.category || "Yeni iş"];
+      }
+      return knownWorkByFile.get(work.file)
+        || [`images/our-works/${work.file}`, titleFromFilename(work.file), "Yeni iş"];
+    });
   } catch (error) {
     console.warn("Using the built-in works gallery:", error);
   }
@@ -78,6 +91,12 @@
     const number = isWorksPage
       ? String(index + 1).padStart(2, "0")
       : file.match(/\d+/)?.[0] || String(index + 1).padStart(2, "0");
+    const imageSource = file.startsWith("http") || file.startsWith("images/")
+      ? file
+      : `images/our-works/${file}`;
+    const safeTitle = escapeHtml(title);
+    const safeCategory = escapeHtml(category);
+    const safeSource = escapeHtml(imageSource);
     const figure = document.createElement("figure");
     const layoutClass = index === 0
       ? " work-card--hero"
@@ -87,14 +106,14 @@
 
     figure.className = `work-card${layoutClass} reveal`;
     figure.innerHTML = `
-      <button class="work-open" type="button" data-title="${title}" aria-label="${title} şəklini böyüt">
-        <img src="images/our-works/${file}" alt="${title}" loading="lazy" />
+      <button class="work-open" type="button" data-title="${safeTitle}" aria-label="${safeTitle} şəklini böyüt">
+        <img src="${safeSource}" alt="${safeTitle}" loading="lazy" />
         <span class="work-expand" aria-hidden="true">Böyüt</span>
       </button>
       <figcaption>
         <div>
-          <span>${number} / ${category}</span>
-          <h3>${title}</h3>
+          <span>${number} / ${safeCategory}</span>
+          <h3>${safeTitle}</h3>
         </div>
       </figcaption>
     `;
