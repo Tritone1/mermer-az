@@ -121,6 +121,12 @@ input[type="file"] { padding: 1.2rem; border-style: dashed; }
 
 .admin-list-heading h2 { margin: 0; }
 
+.admin-help {
+  margin: 0.6rem 0 0;
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
 .admin-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -138,11 +144,45 @@ input[type="file"] { padding: 1.2rem; border-style: dashed; }
 
 .admin-card-content { padding: 1rem; }
 
-.admin-card h3 { margin: 0 0 0.35rem; font-size: 1rem; font-weight: 500; }
-
 .admin-card p { margin: 0 0 1rem; color: var(--muted); font-size: 0.78rem; }
 
-.admin-card button { color: #ffb5ad; padding: 0.55rem 0.75rem; }
+.admin-card-source {
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.admin-card-editor { gap: 0.55rem; }
+
+.admin-card-editor input { padding: 0.7rem 0.8rem; }
+
+.admin-card-toggles {
+  display: grid;
+  gap: 0.65rem;
+  margin: 0.5rem 0;
+}
+
+.admin-card-toggles label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--text);
+}
+
+.admin-card-toggles input {
+  width: 1rem;
+  height: 1rem;
+  margin: 0;
+}
+
+.admin-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.admin-card button { padding: 0.55rem 0.75rem; }
+
+.admin-card .danger-button { color: #ffb5ad; }
 
 #setup-panel code { display: block; margin-top: 0.5rem; color: var(--accent); }
 

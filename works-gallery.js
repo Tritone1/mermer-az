@@ -68,30 +68,32 @@
     if (!response.ok) throw new Error(`Gallery request failed: ${response.status}`);
     const { works: listedWorks } = await response.json();
     if (!Array.isArray(listedWorks)) throw new Error("Invalid gallery response");
-    allWorks = listedWorks.map((work) => {
-      if (work.source === "upload" || work.source === "cloudinary") {
-        return [work.url, work.title || "Yeni iş", work.category || "Yeni iş"];
-      }
-      return knownWorkByFile.get(work.file)
-        || [`images/our-works/${work.file}`, titleFromFilename(work.file), "Yeni iş"];
-    });
+    allWorks = listedWorks.map((work) => [
+      work.url || `images/our-works/${work.file}`,
+      work.title || titleFromFilename(work.file),
+      work.category || "Yeni iş",
+      work.featured === true,
+    ]);
   } catch (error) {
     console.warn("Using the built-in works gallery:", error);
   }
 
   const isWorksPage = Boolean(gallery.closest(".works--page"));
   const previewFiles = ["work-23.jpg", "work-11.jpg", "work-01.jpg", "work-03.jpg", "work-13.jpg", "work-16.jpg"];
+  const featuredWorks = allWorks.filter((work) => work[3]).slice(0, 6);
   const works = isWorksPage
     ? allWorks
-    : previewFiles.map((file) => knownWorkByFile.get(file)).filter(Boolean);
+    : featuredWorks.length
+      ? featuredWorks
+      : previewFiles.map((file) => knownWorkByFile.get(file)).filter(Boolean);
 
   gallery.replaceChildren();
 
   works.forEach(([file, title, category], index) => {
     const number = isWorksPage
       ? String(index + 1).padStart(2, "0")
-      : file.match(/\d+/)?.[0] || String(index + 1).padStart(2, "0");
-    const imageSource = file.startsWith("http") || file.startsWith("images/")
+      : String(index + 1).padStart(2, "0");
+    const imageSource = file.startsWith("http") || file.startsWith("/") || file.startsWith("images/")
       ? file
       : `images/our-works/${file}`;
     const safeTitle = escapeHtml(title);

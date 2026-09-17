@@ -9,6 +9,8 @@ const worksDirectory = path.join(root, 'images', 'our-works');
 const volumeMount = process.env.RAILWAY_VOLUME_MOUNT_PATH || '';
 const uploadsDirectory = volumeMount || path.join(root, 'uploads');
 const metadataPath = path.join(uploadsDirectory, 'works.json');
+const settingsPath = path.join(uploadsDirectory, 'works-settings.json');
+const defaultWorksPath = path.join(root, 'works-data.json');
 const workImageExtensions = new Set(['.gif', '.jpeg', '.jpg', '.png', '.webp']);
 const adminUsername = process.env.ADMIN_USERNAME || 'admin';
 const adminPassword = process.env.ADMIN_PASSWORD || '';
@@ -179,25 +181,76 @@ async function saveUploadedWorks(works) {
   }
 }
 
+async function getWorkSettings() {
+  try {
+    const data = JSON.parse(await fs.promises.readFile(settingsPath, 'utf8'));
+    return data && typeof data === 'object' && !Array.isArray(data) ? data : {};
+  } catch (error) {
+    if (error.code !== 'ENOENT') console.error('Unable to read gallery settings:', error.message);
+    return {};
+  }
+}
+
+async function saveWorkSettings(settings) {
+  const temporaryPath = `${settingsPath}.${process.pid}.tmp`;
+  await fs.promises.writeFile(temporaryPath, JSON.stringify(settings, null, 2), 'utf8');
+  try {
+    await fs.promises.rename(temporaryPath, settingsPath);
+  } catch (error) {
+    if (process.platform !== 'win32') throw error;
+    await fs.promises.rm(settingsPath, { force: true });
+    await fs.promises.rename(temporaryPath, settingsPath);
+  }
+}
+
 async function getLocalWorks() {
+  const defaults = JSON.parse(await fs.promises.readFile(defaultWorksPath, 'utf8'));
+  const defaultByFile = new Map(defaults.map((work) => [work.file, work]));
   const entries = await fs.promises.readdir(worksDirectory, { withFileTypes: true });
   return entries
     .filter((entry) => entry.isFile() && workImageExtensions.has(path.extname(entry.name).toLowerCase()))
-    .map((entry) => ({ source: 'local', file: entry.name }))
-    .sort((left, right) => left.file.localeCompare(right.file, 'en', { numeric: true }));
+    .sort((left, right) => left.name.localeCompare(right.name, 'en', { numeric: true }))
+    .map((entry, index) => {
+      const defaultsForWork = defaultByFile.get(entry.name) || {};
+      return {
+        id: `local:${entry.name}`,
+        source: 'local',
+        file: entry.name,
+        url: `images/our-works/${entry.name}`,
+        title: defaultsForWork.title || titleFromFilename(entry.name),
+        category: defaultsForWork.category || 'Yeni iş',
+        featured: Boolean(defaultsForWork.featured),
+        visible: true,
+        order: 1000 + index,
+      };
+    });
+}
+
+async function getManagedWorks() {
+  const [localWorks, uploadedWorks, settings] = await Promise.all([
+    getLocalWorks(),
+    getUploadedWorks(),
+    getWorkSettings(),
+  ]);
+  const onlineWorks = uploadedWorks.map((work, index) => ({
+    ...work,
+    source: 'upload',
+    url: `/uploads/${encodeURIComponent(work.file)}`,
+    featured: false,
+    visible: true,
+    order: index,
+  }));
+
+  return [...onlineWorks, ...localWorks]
+    .map((work) => ({ ...work, ...(settings[work.id] || {}) }))
+    .sort((left, right) => Number(left.order) - Number(right.order));
 }
 
 async function handleApi(req, res, pathname) {
   if (pathname === '/api/works' && (req.method === 'GET' || req.method === 'HEAD')) {
     try {
-      const [localWorks, uploadedWorks] = await Promise.all([getLocalWorks(), getUploadedWorks()]);
-      const onlineWorks = uploadedWorks.map((work) => ({
-        source: 'upload',
-        url: `/uploads/${encodeURIComponent(work.file)}`,
-        title: work.title,
-        category: work.category,
-      }));
-      const body = JSON.stringify({ works: [...onlineWorks, ...localWorks] });
+      const works = (await getManagedWorks()).filter((work) => work.visible !== false);
+      const body = JSON.stringify({ works });
       res.writeHead(200, {
         'Content-Type': 'application/json; charset=utf-8',
         'Content-Length': Buffer.byteLength(body),
@@ -259,7 +312,33 @@ async function handleApi(req, res, pathname) {
 
   if (pathname === '/api/admin/works' && req.method === 'GET') {
     if (!requireAdmin(req, res)) return true;
-    sendJson(res, 200, { works: await getUploadedWorks() });
+    sendJson(res, 200, { works: await getManagedWorks() });
+    return true;
+  }
+
+  if (pathname === '/api/admin/update' && req.method === 'POST') {
+    if (!requireAdmin(req, res)) return true;
+    try {
+      const input = await readJson(req);
+      const works = await getManagedWorks();
+      const work = works.find((item) => item.id === input.id);
+      if (!work) {
+        sendJson(res, 404, { error: 'Image not found' });
+        return true;
+      }
+      const settings = await getWorkSettings();
+      settings[work.id] = {
+        title: cleanText(input.title, work.title),
+        category: cleanText(input.category, work.category, 60),
+        visible: input.visible !== false,
+        featured: input.featured === true,
+        order: Number.isFinite(Number(input.order)) ? Number(input.order) : work.order,
+      };
+      await saveWorkSettings(settings);
+      sendJson(res, 200, { ok: true });
+    } catch (error) {
+      sendJson(res, 400, { error: error.message });
+    }
     return true;
   }
 
@@ -311,6 +390,9 @@ async function handleApi(req, res, pathname) {
       const remaining = works.filter((item) => item.id !== id);
       await saveUploadedWorks(remaining);
       await fs.promises.rm(path.join(uploadsDirectory, path.basename(work.file)), { force: true });
+      const settings = await getWorkSettings();
+      delete settings[id];
+      await saveWorkSettings(settings);
       sendJson(res, 200, { ok: true });
     } catch (error) {
       sendJson(res, 400, { error: error.message });

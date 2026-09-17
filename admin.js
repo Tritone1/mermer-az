@@ -47,33 +47,116 @@
         const card = document.createElement("article");
         card.className = "admin-card";
         const image = document.createElement("img");
-        image.src = `/uploads/${encodeURIComponent(work.file)}`;
+        image.src = work.url;
         image.alt = work.title;
         image.loading = "lazy";
         const content = document.createElement("div");
         content.className = "admin-card-content";
-        const title = document.createElement("h3");
-        title.textContent = work.title;
-        const category = document.createElement("p");
-        category.textContent = work.category;
-        const remove = document.createElement("button");
-        remove.type = "button";
-        remove.textContent = "Sil";
-        remove.addEventListener("click", async () => {
-          if (!window.confirm(`“${work.title}” şəklini silmək istəyirsiniz?`)) return;
-          remove.disabled = true;
+        const source = document.createElement("p");
+        source.className = "admin-card-source";
+        source.textContent = work.source === "upload" ? "Onlayn yüklənib" : "Sayt şəkli";
+        const editor = document.createElement("form");
+        editor.className = "admin-card-editor";
+
+        const titleLabel = document.createElement("label");
+        titleLabel.textContent = "Başlıq";
+        const titleInput = document.createElement("input");
+        titleInput.type = "text";
+        titleInput.maxLength = 100;
+        titleInput.value = work.title;
+
+        const categoryLabel = document.createElement("label");
+        categoryLabel.textContent = "Kateqoriya";
+        const categoryInput = document.createElement("input");
+        categoryInput.type = "text";
+        categoryInput.maxLength = 60;
+        categoryInput.value = work.category;
+
+        const orderLabel = document.createElement("label");
+        orderLabel.textContent = "Sıra";
+        const orderInput = document.createElement("input");
+        orderInput.type = "number";
+        orderInput.value = work.order;
+
+        const toggles = document.createElement("div");
+        toggles.className = "admin-card-toggles";
+        const visibleLabel = document.createElement("label");
+        const visibleInput = document.createElement("input");
+        visibleInput.type = "checkbox";
+        visibleInput.checked = work.visible !== false;
+        visibleLabel.append(visibleInput, " Portfolio səhifəsində göstər");
+        const featuredLabel = document.createElement("label");
+        const featuredInput = document.createElement("input");
+        featuredInput.type = "checkbox";
+        featuredInput.checked = work.featured === true;
+        featuredLabel.append(featuredInput, " Ana səhifədə göstər");
+        toggles.append(visibleLabel, featuredLabel);
+
+        const actions = document.createElement("div");
+        actions.className = "admin-card-actions";
+        const save = document.createElement("button");
+        save.type = "submit";
+        save.textContent = "Yadda saxla";
+        actions.append(save);
+
+        if (work.source === "upload") {
+          const remove = document.createElement("button");
+          remove.type = "button";
+          remove.className = "danger-button";
+          remove.textContent = "Şəkli sil";
+          remove.addEventListener("click", async () => {
+            if (!window.confirm(`“${titleInput.value}” şəklini silmək istəyirsiniz?`)) return;
+            remove.disabled = true;
+            try {
+              await request("/api/admin/delete", {
+                method: "POST",
+                body: JSON.stringify({ id: work.id }),
+              });
+              await loadWorks();
+            } catch (error) {
+              message.textContent = error.message;
+              remove.disabled = false;
+            }
+          });
+          actions.append(remove);
+        }
+
+        editor.addEventListener("submit", async (event) => {
+          event.preventDefault();
+          save.disabled = true;
+          message.textContent = "";
           try {
-            await request("/api/admin/delete", {
+            await request("/api/admin/update", {
               method: "POST",
-              body: JSON.stringify({ id: work.id }),
+              body: JSON.stringify({
+                id: work.id,
+                title: titleInput.value,
+                category: categoryInput.value,
+                order: orderInput.value,
+                visible: visibleInput.checked,
+                featured: featuredInput.checked,
+              }),
             });
+            message.textContent = "Dəyişikliklər yadda saxlanıldı.";
             await loadWorks();
           } catch (error) {
             message.textContent = error.message;
-            remove.disabled = false;
+          } finally {
+            save.disabled = false;
           }
         });
-        content.append(title, category, remove);
+
+        editor.append(
+          titleLabel,
+          titleInput,
+          categoryLabel,
+          categoryInput,
+          orderLabel,
+          orderInput,
+          toggles,
+          actions,
+        );
+        content.append(source, editor);
         card.append(image, content);
         grid.append(card);
       });

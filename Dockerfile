@@ -2,7 +2,7 @@ FROM node:22-alpine
 
 WORKDIR /app
 
-COPY index.html works.html admin.html styles.css admin.css script.js works-gallery.js admin.js server.js ./
+COPY index.html works.html admin.html styles.css admin.css script.js works-gallery.js admin.js server.js works-data.json ./
 COPY images ./images
 
 ENV NODE_ENV=production
