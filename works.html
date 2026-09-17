@@ -13,7 +13,7 @@
     />
     <link rel="stylesheet" href="styles.css" />
     <script src="works-gallery.js?v=5" defer></script>
-    <script src="script.js" defer></script>
+    <script src="script.js?v=2" defer></script>
     <title>İşlərimiz — Mərmər</title>
   </head>
 
@@ -149,10 +149,12 @@
 
     <dialog class="lightbox" id="work-lightbox" aria-label="Böyüdülmüş iş şəkli">
       <button class="lightbox-close" type="button" aria-label="Şəkli bağla">Bağla</button>
+      <button class="lightbox-nav lightbox-prev" type="button" data-lightbox-nav="-1" aria-label="Əvvəlki şəkil">←</button>
       <figure>
         <img id="lightbox-image" alt="" />
         <figcaption id="lightbox-caption"></figcaption>
       </figure>
+      <button class="lightbox-nav lightbox-next" type="button" data-lightbox-nav="1" aria-label="Növbəti şəkil">→</button>
     </dialog>
   </body>
 </html>

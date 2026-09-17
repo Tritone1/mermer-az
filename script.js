@@ -12,10 +12,14 @@ document.documentElement.classList.add("js");
   const lightboxImage = document.querySelector("#lightbox-image");
   const lightboxCaption = document.querySelector("#lightbox-caption");
   const lightboxClose = document.querySelector(".lightbox-close");
+  const lightboxNav = document.querySelectorAll("[data-lightbox-nav]");
 
   let pathLength = 0;
   let ticking = false;
   let lastLightboxTrigger = null;
+  let currentLightboxIndex = 0;
+  let swipeStartX = null;
+  let lastWheelNavigation = 0;
 
   const clamp = (value, min, max) => Math.min(Math.max(value, min), max);
 
@@ -43,10 +47,14 @@ document.documentElement.classList.add("js");
   function setupLightbox() {
     if (!lightbox || !lightboxImage || !lightboxCaption || !lightboxClose) return;
 
-    document.addEventListener("click", (event) => {
-      const button = event.target.closest(".work-open");
-      if (!button) return;
+    const getItems = () => Array.from(document.querySelectorAll(".work-open"));
 
+    const openItem = (index, shouldOpen = false) => {
+      const items = getItems();
+      if (!items.length) return;
+
+      currentLightboxIndex = (index + items.length) % items.length;
+      const button = items[currentLightboxIndex];
       const sourceImage = button.querySelector("img");
       if (!sourceImage) return;
 
@@ -54,9 +62,55 @@ document.documentElement.classList.add("js");
       lightboxImage.src = sourceImage.currentSrc || sourceImage.src;
       lightboxImage.alt = sourceImage.alt;
       lightboxCaption.textContent = button.dataset.title || sourceImage.alt;
-      lightbox.showModal();
-      lightboxClose.focus();
+
+      if (shouldOpen && !lightbox.open) {
+        lightbox.showModal();
+        lightboxClose.focus();
+      }
+    };
+
+    const navigate = (direction) => openItem(currentLightboxIndex + direction);
+
+    document.addEventListener("click", (event) => {
+      const button = event.target.closest(".work-open");
+      if (!button) return;
+
+      openItem(getItems().indexOf(button), true);
     });
+
+    lightboxNav.forEach((button) => {
+      button.addEventListener("click", () => navigate(Number(button.dataset.lightboxNav)));
+    });
+
+    lightbox.addEventListener("keydown", (event) => {
+      if (event.key === "ArrowLeft") navigate(-1);
+      if (event.key === "ArrowRight") navigate(1);
+    });
+
+    lightbox.addEventListener("pointerdown", (event) => {
+      swipeStartX = event.clientX;
+    });
+
+    lightbox.addEventListener("pointerup", (event) => {
+      if (swipeStartX === null) return;
+      const distance = event.clientX - swipeStartX;
+      swipeStartX = null;
+      if (Math.abs(distance) < 55) return;
+      navigate(distance > 0 ? -1 : 1);
+    });
+
+    lightbox.addEventListener(
+      "wheel",
+      (event) => {
+        const distance = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY;
+        const now = Date.now();
+        if (Math.abs(distance) < 35 || now - lastWheelNavigation < 500) return;
+        event.preventDefault();
+        lastWheelNavigation = now;
+        navigate(distance > 0 ? 1 : -1);
+      },
+      { passive: false },
+    );
 
     lightboxClose.addEventListener("click", () => lightbox.close());
     lightbox.addEventListener("click", (event) => {
@@ -116,7 +170,7 @@ document.documentElement.classList.add("js");
         const distanceFromCenter = viewportHeight / 2 - (rect.top + rect.height / 2);
         const limit = rect.height * 0.085;
         const offset = clamp(distanceFromCenter * speed, -limit, limit);
-        image.style.transform = `translate3d(0, ${offset}px, 0) scale(1.015)`;
+        image.style.transform = `translate3d(0, ${Math.round(offset)}px, 0)`;
       });
     }
 

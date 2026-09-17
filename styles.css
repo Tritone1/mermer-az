@@ -767,6 +767,61 @@ body.works-page {
   outline: none;
 }
 
+.lightbox-nav {
+  position: fixed;
+  z-index: 3;
+  top: 50%;
+  display: grid;
+  width: clamp(3rem, 5vw, 4.5rem);
+  height: clamp(3rem, 5vw, 4.5rem);
+  padding: 0;
+  border: 1px solid rgba(247, 245, 241, 0.42);
+  border-radius: 50%;
+  color: var(--paper);
+  background: rgba(23, 24, 26, 0.68);
+  font-size: clamp(1.35rem, 2.5vw, 2rem);
+  place-items: center;
+  transform: translateY(-50%);
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+}
+
+.lightbox-prev {
+  left: var(--pad);
+}
+
+.lightbox-next {
+  right: var(--pad);
+}
+
+.lightbox-nav:hover,
+.lightbox-nav:focus-visible {
+  border-color: var(--brass);
+  color: var(--brass);
+  outline: none;
+}
+
+@media (max-width: 42rem) {
+  .lightbox figure {
+    padding-right: 1rem;
+    padding-left: 1rem;
+  }
+
+  .lightbox-nav {
+    top: auto;
+    bottom: 1.25rem;
+    transform: none;
+  }
+
+  .lightbox-prev {
+    left: 1rem;
+  }
+
+  .lightbox-next {
+    right: 1rem;
+  }
+}
+
 .pull-quote {
   display: grid;
   min-height: 82vh;
