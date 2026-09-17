@@ -103,9 +103,13 @@
     try {
       await request("/api/admin/login", {
         method: "POST",
-        body: JSON.stringify({ password: loginForm.password.value }),
+        body: JSON.stringify({
+          username: loginForm.username.value,
+          password: loginForm.password.value,
+        }),
       });
       loginForm.reset();
+      loginForm.username.value = "admin";
       showAuthenticated(true);
       await loadWorks();
     } catch (error) {

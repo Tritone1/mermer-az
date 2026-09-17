@@ -10,6 +10,7 @@ const volumeMount = process.env.RAILWAY_VOLUME_MOUNT_PATH || '';
 const uploadsDirectory = volumeMount || path.join(root, 'uploads');
 const metadataPath = path.join(uploadsDirectory, 'works.json');
 const workImageExtensions = new Set(['.gif', '.jpeg', '.jpg', '.png', '.webp']);
+const adminUsername = process.env.ADMIN_USERNAME || 'admin';
 const adminPassword = process.env.ADMIN_PASSWORD || '';
 const sessionSecret = process.env.ADMIN_SESSION_SECRET || '';
 const sessionLifetimeSeconds = 12 * 60 * 60;
@@ -231,8 +232,8 @@ async function handleApi(req, res, pathname) {
       return true;
     }
     try {
-      const { password } = await readJson(req);
-      if (!safeEqual(password || '', adminPassword)) {
+      const { username, password } = await readJson(req);
+      if (!safeEqual(username || '', adminUsername) || !safeEqual(password || '', adminPassword)) {
         attempt.failures += 1;
         if (attempt.failures >= 5) attempt.blockedUntil = Date.now() + 10 * 60 * 1000;
         loginAttempts.set(client, attempt);

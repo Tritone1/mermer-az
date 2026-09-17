@@ -23,7 +23,8 @@
 
       <section class="panel" id="setup-panel" hidden>
         <h2>Quraşdırma tamamlanmayıb</h2>
-        <p>Railway Volume qoşun və Variables bölməsinə admin giriş məlumatlarını əlavə edin.</p>
+        <p>Admin hesabının giriş məlumatları hələ aktiv deyil.</p>
+        <code>ADMIN_USERNAME</code>
         <code>ADMIN_PASSWORD</code>
         <code>ADMIN_SESSION_SECRET</code>
       </section>
@@ -31,6 +32,8 @@
       <section class="panel login-panel" id="login-panel" hidden>
         <h2>Admin girişi</h2>
         <form id="login-form">
+          <label for="username">İstifadəçi adı</label>
+          <input id="username" name="username" type="text" autocomplete="username" value="admin" required />
           <label for="password">Şifrə</label>
           <input id="password" name="password" type="password" autocomplete="current-password" required />
           <button type="submit">Daxil ol</button>
