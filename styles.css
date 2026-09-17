@@ -415,6 +415,75 @@ img {
   gap: clamp(0.8rem, 1.4vw, 1.35rem);
 }
 
+.works-carousel-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin: -2rem 0 1.25rem;
+  color: rgba(247, 245, 241, 0.62);
+  font-family: "Roboto Mono", monospace;
+  font-size: 0.62rem;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+}
+
+.works-carousel-controls > div {
+  display: flex;
+  gap: 0.6rem;
+}
+
+.works-carousel-controls button {
+  width: 3rem;
+  height: 3rem;
+  border: 1px solid rgba(247, 245, 241, 0.34);
+  color: var(--paper);
+  background: transparent;
+  cursor: pointer;
+  transition: border-color 200ms ease, color 200ms ease, opacity 200ms ease;
+}
+
+.works-carousel-controls button:hover,
+.works-carousel-controls button:focus-visible {
+  border-color: var(--brass);
+  color: var(--brass);
+  outline: none;
+}
+
+.works-carousel-controls button:disabled {
+  cursor: default;
+  opacity: 0.28;
+}
+
+.works:not(.works--page) .works-grid {
+  display: flex;
+  grid-template-columns: none;
+  grid-auto-rows: auto;
+  gap: clamp(0.8rem, 1.4vw, 1.35rem);
+  margin-right: calc(var(--pad) * -1);
+  padding-right: var(--pad);
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  scroll-behavior: smooth;
+  scroll-padding-inline: 0;
+  scroll-snap-type: inline mandatory;
+  scrollbar-color: var(--brass) rgba(247, 245, 241, 0.12);
+  scrollbar-width: thin;
+}
+
+.works:not(.works--page) .work-card,
+.works:not(.works--page) .work-card--hero,
+.works:not(.works--page) .work-card--feature,
+.works:not(.works--page) .work-card--half,
+.works:not(.works--page) .work-card--wide {
+  flex: 0 0 clamp(20rem, 56vw, 52rem);
+  width: clamp(20rem, 56vw, 52rem);
+  height: clamp(28rem, 52vw, 43rem);
+  grid-column: auto;
+  grid-row: auto;
+  scroll-snap-align: start;
+}
+
 .works-more {
   display: flex;
   justify-content: center;
@@ -945,6 +1014,25 @@ body.works-page {
   .works-grid {
     grid-template-columns: 1fr;
     grid-auto-rows: minmax(25rem, 68svh);
+  }
+
+  .works-carousel-controls {
+    margin-top: -1rem;
+  }
+
+  .works-carousel-controls > span {
+    max-width: 12rem;
+    line-height: 1.5;
+  }
+
+  .works:not(.works--page) .work-card,
+  .works:not(.works--page) .work-card--hero,
+  .works:not(.works--page) .work-card--feature,
+  .works:not(.works--page) .work-card--half,
+  .works:not(.works--page) .work-card--wide {
+    flex-basis: 86vw;
+    width: 86vw;
+    height: min(68svh, 36rem);
   }
 
   .work-card,

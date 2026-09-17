@@ -81,11 +81,15 @@
   const isWorksPage = Boolean(gallery.closest(".works--page"));
   const previewFiles = ["work-23.jpg", "work-11.jpg", "work-01.jpg", "work-03.jpg", "work-13.jpg", "work-16.jpg"];
   const featuredWorks = allWorks.filter((work) => work[3]).slice(0, 6);
+  const remainingWorks = allWorks.filter((work) => !featuredWorks.includes(work));
   const works = isWorksPage
     ? allWorks
     : featuredWorks.length
-      ? featuredWorks
-      : previewFiles.map((file) => knownWorkByFile.get(file)).filter(Boolean);
+      ? [...featuredWorks, ...remainingWorks]
+      : [
+          ...previewFiles.map((file) => knownWorkByFile.get(file)).filter(Boolean),
+          ...allWorks.filter((work) => !previewFiles.includes(work[0].split("/").pop())),
+        ];
 
   gallery.replaceChildren();
 
@@ -121,6 +125,31 @@
     `;
     gallery.appendChild(figure);
   });
+
+  if (!isWorksPage) {
+    gallery.tabIndex = 0;
+    gallery.setAttribute("aria-label", "İşlər qalereyası");
+    const controls = document.querySelectorAll("[data-work-scroll]");
+    const updateControls = () => {
+      controls.forEach((button) => {
+        const direction = Number(button.dataset.workScroll);
+        button.disabled = direction < 0
+          ? gallery.scrollLeft <= 2
+          : gallery.scrollLeft + gallery.clientWidth >= gallery.scrollWidth - 2;
+      });
+    };
+    controls.forEach((button) => {
+      button.addEventListener("click", () => {
+        gallery.scrollBy({
+          left: Number(button.dataset.workScroll) * gallery.clientWidth * 0.82,
+          behavior: "smooth",
+        });
+      });
+    });
+    gallery.addEventListener("scroll", updateControls, { passive: true });
+    window.addEventListener("resize", updateControls);
+    updateControls();
+  }
 
   document.dispatchEvent(new CustomEvent("works:rendered"));
 })();
