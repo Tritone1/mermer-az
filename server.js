@@ -384,7 +384,11 @@ const server = http.createServer(async (req, res) => {
     send(res, 403, 'Forbidden');
     return;
   }
-  serveFile(req, res, filePath, path.extname(filePath).toLowerCase() === '.html' ? 'no-cache' : 'public, max-age=86400');
+  const extension = path.extname(filePath).toLowerCase();
+  const cacheControl = ['.html', '.css', '.js'].includes(extension)
+    ? 'no-cache, must-revalidate'
+    : 'public, max-age=86400';
+  serveFile(req, res, filePath, cacheControl);
 });
 
 server.listen(port, '0.0.0.0', () => {
