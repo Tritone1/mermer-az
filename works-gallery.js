@@ -100,8 +100,6 @@
     const imageSource = file.startsWith("http") || file.startsWith("/") || file.startsWith("images/")
       ? file
       : `images/our-works/${file}`;
-    const safeTitle = escapeHtml(title);
-    const safeCategory = escapeHtml(category);
     const safeSource = escapeHtml(imageSource);
     const figure = document.createElement("figure");
     const layoutClass = index === 0
@@ -111,24 +109,60 @@
         : "";
 
     figure.className = `work-card${layoutClass} reveal`;
+    figure.dataset.workFile = imageSource;
+    figure.dataset.workTitle = title;
+    figure.dataset.workCategory = category;
+    figure.dataset.workNumber = number;
     figure.innerHTML = `
-      <button class="work-open" type="button" data-title="${safeTitle}" aria-label="${safeTitle} şəklini böyüt">
-        <img src="${safeSource}" alt="${safeTitle}" loading="lazy" />
-        <span class="work-expand" aria-hidden="true">Böyüt</span>
+      <button class="work-open" type="button">
+        <img src="${safeSource}" alt="" loading="lazy" />
+        <span class="work-expand" aria-hidden="true"></span>
       </button>
       <figcaption>
         <div>
-          <span>${number} / ${safeCategory}</span>
-          <h3>${safeTitle}</h3>
+          <span></span>
+          <h3></h3>
         </div>
       </figcaption>
     `;
     gallery.appendChild(figure);
   });
 
+  const updateGalleryLanguage = () => {
+    const i18n = window.MermerI18n;
+    const common = i18n
+      ? i18n.getCommon()
+      : { expand: "Böyüt", expandSuffix: "şəklini böyüt", galleryLabel: "İşlər qalereyası" };
+
+    gallery.setAttribute("aria-label", common.galleryLabel);
+    gallery.querySelectorAll(".work-card").forEach((figure) => {
+      const originalTitle = figure.dataset.workTitle;
+      const originalCategory = figure.dataset.workCategory;
+      const [title, category] = i18n
+        ? i18n.translateWork(figure.dataset.workFile, originalTitle, originalCategory)
+        : [originalTitle, originalCategory];
+      const button = figure.querySelector(".work-open");
+      const image = figure.querySelector("img");
+      const expand = figure.querySelector(".work-expand");
+      const meta = figure.querySelector("figcaption span");
+      const heading = figure.querySelector("h3");
+
+      if (button) {
+        button.dataset.title = title;
+        button.setAttribute("aria-label", `${title} ${common.expandSuffix}`);
+      }
+      if (image) image.alt = title;
+      if (expand) expand.textContent = common.expand;
+      if (meta) meta.textContent = `${figure.dataset.workNumber} / ${category}`;
+      if (heading) heading.textContent = title;
+    });
+  };
+
+  document.addEventListener("languagechange", updateGalleryLanguage);
+  updateGalleryLanguage();
+
   if (!isWorksPage) {
     gallery.tabIndex = 0;
-    gallery.setAttribute("aria-label", "İşlər qalereyası");
     const controls = document.querySelectorAll("[data-work-scroll]");
     const updateControls = () => {
       controls.forEach((button) => {

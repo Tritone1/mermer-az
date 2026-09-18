@@ -30,6 +30,20 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+html[lang="ru"] :is(
+  .hero h1,
+  .display-title,
+  .specimen-caption h3,
+  .works-page-cta p,
+  .work-card h3,
+  .pull-quote blockquote,
+  .contact-phone
+) {
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-weight: 400;
+  letter-spacing: -0.035em;
+}
+
 body,
 a {
   cursor: default;
@@ -79,6 +93,38 @@ img {
   gap: clamp(1rem, 2.5vw, 2.5rem);
   align-items: center;
   pointer-events: auto;
+}
+
+.language-switcher {
+  display: inline-flex;
+  gap: 0.45rem;
+  align-items: center;
+  color: rgba(247, 245, 241, 0.55);
+  font-family: "Inter", sans-serif;
+  font-size: clamp(0.72rem, 0.68vw, 0.8rem);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+}
+
+.language-switcher button {
+  padding: 0.3rem 0.1rem;
+  border: 0;
+  color: inherit;
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+  transition: color 200ms ease;
+}
+
+.language-switcher button:hover,
+.language-switcher button:focus-visible,
+.language-switcher button[aria-pressed="true"] {
+  color: var(--paper);
+  outline: none;
+}
+
+.language-switcher button[aria-pressed="true"] {
+  border-bottom: 1px solid var(--brass);
 }
 
 .wordmark,
@@ -1024,6 +1070,10 @@ body.works-page {
     flex-direction: column;
     gap: 0.3rem;
     align-items: flex-end;
+  }
+
+  .language-switcher {
+    font-size: 0.68rem;
   }
 
   .header-phone,
