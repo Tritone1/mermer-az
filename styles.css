@@ -83,10 +83,10 @@ img {
 
 .wordmark,
 .header-phone {
-  font-family: "Roboto Mono", monospace;
-  font-size: 0.68rem;
-  font-weight: 500;
-  letter-spacing: 0.12em;
+  font-family: "Inter", sans-serif;
+  font-size: clamp(0.76rem, 0.72vw, 0.86rem);
+  font-weight: 600;
+  letter-spacing: 0.1em;
   text-decoration: none;
   text-transform: uppercase;
 }
@@ -194,10 +194,11 @@ img {
 .scroll-cue,
 .contact-kicker,
 .hours span {
-  font-family: "Roboto Mono", monospace;
-  font-size: 0.68rem;
-  font-weight: 400;
-  letter-spacing: 0.14em;
+  font-family: "Inter", sans-serif;
+  font-size: clamp(0.76rem, 0.72vw, 0.86rem);
+  font-weight: 500;
+  letter-spacing: 0.11em;
+  line-height: 1.4;
   text-transform: uppercase;
 }
 
@@ -225,7 +226,7 @@ img {
   align-items: center;
   margin: 0;
   color: rgba(247, 245, 241, 0.72);
-  font-size: 0.58rem;
+  font-size: 0.7rem;
 }
 
 .scroll-cue span {
@@ -422,9 +423,10 @@ img {
   gap: 1rem;
   margin: -2rem 0 1.25rem;
   color: rgba(247, 245, 241, 0.62);
-  font-family: "Roboto Mono", monospace;
-  font-size: 0.62rem;
-  letter-spacing: 0.11em;
+  font-family: "Inter", sans-serif;
+  font-size: 0.74rem;
+  font-weight: 500;
+  letter-spacing: 0.09em;
   text-transform: uppercase;
 }
 
@@ -499,9 +501,10 @@ img {
   padding: 1.2rem 1.4rem;
   border: 1px solid rgba(247, 245, 241, 0.34);
   color: var(--paper);
-  font-family: "Roboto Mono", monospace;
-  font-size: 0.68rem;
-  letter-spacing: 0.12em;
+  font-family: "Inter", sans-serif;
+  font-size: 0.78rem;
+  font-weight: 500;
+  letter-spacing: 0.1em;
   text-decoration: none;
   text-transform: uppercase;
   transition: color 250ms ease, background 250ms ease, border-color 250ms ease;
@@ -562,9 +565,10 @@ body.works-page {
 .works-page-cta a {
   flex: 0 0 auto;
   color: var(--brass);
-  font-family: "Roboto Mono", monospace;
-  font-size: 0.68rem;
-  letter-spacing: 0.12em;
+  font-family: "Inter", sans-serif;
+  font-size: 0.78rem;
+  font-weight: 500;
+  letter-spacing: 0.1em;
   text-decoration: none;
   text-transform: uppercase;
 }
@@ -650,8 +654,9 @@ body.works-page {
   color: var(--paper);
   background: rgba(14, 15, 16, 0.54);
   backdrop-filter: blur(8px);
-  font-family: "Roboto Mono", monospace;
-  font-size: 0.55rem;
+  font-family: "Inter", sans-serif;
+  font-size: 0.68rem;
+  font-weight: 500;
   letter-spacing: 0.1em;
   text-transform: uppercase;
   opacity: 0;
@@ -679,9 +684,10 @@ body.works-page {
   display: block;
   margin-bottom: 0.75rem;
   color: var(--brass);
-  font-family: "Roboto Mono", monospace;
-  font-size: 0.62rem;
-  letter-spacing: 0.13em;
+  font-family: "Inter", sans-serif;
+  font-size: 0.74rem;
+  font-weight: 500;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
 }
 
@@ -738,9 +744,10 @@ body.works-page {
 
 .lightbox figcaption {
   color: rgba(247, 245, 241, 0.78);
-  font-family: "Roboto Mono", monospace;
-  font-size: 0.66rem;
-  letter-spacing: 0.13em;
+  font-family: "Inter", sans-serif;
+  font-size: 0.76rem;
+  font-weight: 500;
+  letter-spacing: 0.1em;
   text-align: center;
   text-transform: uppercase;
 }
@@ -754,9 +761,10 @@ body.works-page {
   border: 1px solid rgba(247, 245, 241, 0.38);
   color: var(--paper);
   background: rgba(23, 24, 26, 0.72);
-  font-family: "Roboto Mono", monospace;
-  font-size: 0.62rem;
-  letter-spacing: 0.12em;
+  font-family: "Inter", sans-serif;
+  font-size: 0.74rem;
+  font-weight: 500;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   cursor: pointer;
 }
@@ -883,6 +891,8 @@ body.works-page {
 .contact-kicker {
   margin: 0 0 clamp(2rem, 5vw, 4rem);
   color: var(--brass);
+  font-size: clamp(0.9rem, 1vw, 1.05rem);
+  letter-spacing: 0.12em;
 }
 
 .contact-phone {
@@ -924,9 +934,10 @@ body.works-page {
   z-index: 6;
   margin: 0;
   color: rgba(247, 245, 241, 0.34);
-  font-family: "Roboto Mono", monospace;
-  font-size: 0.62rem;
-  letter-spacing: 0.12em;
+  font-family: "Inter", sans-serif;
+  font-size: 0.74rem;
+  font-weight: 500;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
 }
 
@@ -960,8 +971,9 @@ body.works-page {
   align-items: center;
   margin-bottom: 2rem;
   color: var(--ink, #17181a);
-  font-family: "Roboto Mono", monospace;
-  font-size: 0.7rem;
+  font-family: "Inter", sans-serif;
+  font-size: 0.78rem;
+  font-weight: 500;
   letter-spacing: 0.08em;
   text-decoration: none;
   text-transform: uppercase;
@@ -971,6 +983,33 @@ body.works-page {
 
 .works-back:hover {
   opacity: 0.58;
+}
+
+@media (max-height: 650px) and (min-width: 761px) {
+  .contact {
+    padding-top: calc(var(--header-height) + 1rem);
+    padding-bottom: 1rem;
+  }
+
+  .contact .section-index {
+    margin-bottom: 1rem;
+  }
+
+  .contact-inner {
+    padding: 0 0 1rem;
+  }
+
+  .contact-kicker {
+    margin-bottom: 1.25rem;
+  }
+
+  .contact-phone {
+    font-size: clamp(2.2rem, 3.4vw, 4rem);
+  }
+
+  .hours {
+    margin-top: 1.5rem;
+  }
 }
 
 @media (max-width: 760px) {
@@ -989,9 +1028,9 @@ body.works-page {
 
   .header-phone,
   .wordmark {
-    font-size: 0.58rem;
-    font-weight: 500;
-    letter-spacing: 0.08em;
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.07em;
   }
 
   .wordmark {
