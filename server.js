@@ -38,7 +38,9 @@ const contentTypes = {
   '.json': 'application/json; charset=utf-8',
   '.png': 'image/png',
   '.svg': 'image/svg+xml',
+  '.txt': 'text/plain; charset=utf-8',
   '.webp': 'image/webp',
+  '.xml': 'application/xml; charset=utf-8',
 };
 
 const uploadTypes = new Map([
@@ -428,6 +430,13 @@ function serveFile(req, res, filePath, cacheControl = 'public, max-age=86400') {
 }
 
 const server = http.createServer(async (req, res) => {
+  const requestHost = String(req.headers.host || '').split(':')[0].toLowerCase();
+  if (requestHost === 'mermer-az-production.up.railway.app') {
+    res.writeHead(308, { Location: `https://mermerart.az${req.url}` });
+    res.end();
+    return;
+  }
+
   let pathname;
   try {
     pathname = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);

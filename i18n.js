@@ -18,9 +18,9 @@
         galleryLabel: "İşlər qalereyası",
       },
       home: {
-        title: "Mərmər — Mərmər və Təbii Daş",
-        description: "Mərmər — mərmər və təbii daş.",
-        eyebrow: "Mərmər · Təbii daş",
+        title: "Mərmər və Qranit Bakı | Pilləkən, Döşəmə və Mozaika | Mərmər Art",
+        description: "Bakıda mərmər, qranit, pilləkən, döşəmə, mozaika və fərdi təbii daş işləri. Mərmər Art layihələrinə və portfolio nümunələrinə baxın.",
+        eyebrow: "Mərmər və qranit · Bakı",
         hero: "Zamanla formalaşan.<br />Zövqlə seçilən.",
         scroll: "Aşağı sürüşdürün",
         philosophyIndex: "01 / Material",
@@ -50,8 +50,8 @@
         hours: "İş saatları",
       },
       works: {
-        title: "İşlərimiz — Mərmər",
-        description: "Mərmər — seçilmiş təbii daş işlərimiz.",
+        title: "Mərmər İşləri Bakı | Portfolio | Mərmər Art",
+        description: "Bakıda tamamlanmış mərmər, qranit, daş pilləkən, döşəmə, eksteryer və interyer layihələrindən seçilmiş portfolio.",
         back: "← Ana səhifəyə qayıt",
         index: "İşlərimiz / Portfolio",
         heading: "Seçilmiş işlərimiz",
@@ -73,9 +73,9 @@
         galleryLabel: "Галерея работ",
       },
       home: {
-        title: "Mərmər — мрамор и натуральный камень",
-        description: "Mərmər — мрамор и натуральный камень.",
-        eyebrow: "Мрамор · Натуральный камень",
+        title: "Мрамор и гранит в Баку | Лестницы, полы и мозаика | Mərmər Art",
+        description: "Мрамор, гранит, каменные лестницы, полы, мозаика и индивидуальные изделия из натурального камня в Баку. Работы Mərmər Art.",
+        eyebrow: "Мрамор и гранит · Баку",
         hero: "Создано временем.<br />Выбрано со вкусом.",
         scroll: "Листайте вниз",
         philosophyIndex: "01 / Материал",
@@ -105,8 +105,8 @@
         hours: "Часы работы",
       },
       works: {
-        title: "Наши работы — Mərmər",
-        description: "Mərmər — избранные работы из натурального камня.",
+        title: "Работы из мрамора в Баку | Портфолио | Mərmər Art",
+        description: "Портфолио выполненных в Баку проектов из мрамора и гранита: лестницы, полы, экстерьеры и детали интерьера.",
         back: "← Вернуться на главную",
         index: "Наши работы / Портфолио",
         heading: "Избранные работы",
@@ -188,6 +188,8 @@
     if (element && value !== undefined) element.setAttribute(attribute, value);
   };
 
+  const setMetaContent = (selector, value) => setAttribute(selector, "content", value);
+
   function applyCommon(language) {
     const common = copy[language].common;
     setText(".header-phone", common.contact);
@@ -199,7 +201,8 @@
     setAttribute(".lightbox-next", "aria-label", common.nextLabel);
 
     document.querySelectorAll("[data-language]").forEach((button) => {
-      button.setAttribute("aria-pressed", String(button.dataset.language === language));
+      if (button.dataset.language === language) button.setAttribute("aria-current", "true");
+      else button.removeAttribute("aria-current");
     });
   }
 
@@ -233,7 +236,10 @@
     setAttribute('[data-work-scroll="-1"]', "aria-label", home.previousWorks);
     setAttribute('[data-work-scroll="1"]', "aria-label", home.nextWorks);
     const allWorksLink = document.querySelector(".works-more-link");
-    if (allWorksLink) allWorksLink.firstChild.textContent = `${home.seeAll} `;
+    if (allWorksLink) {
+      allWorksLink.firstChild.textContent = `${home.seeAll} `;
+      allWorksLink.href = language === "ru" ? "works.html?lang=ru" : "works.html";
+    }
     setText(".pull-quote .section-index", home.visionIndex);
     setHtml(".pull-quote blockquote", home.quote);
     setText(".contact .section-index", home.contactIndex);
@@ -252,6 +258,26 @@
     setText(".works--page .works-intro", works.intro);
     setText(".works-page-cta p", works.question);
     setText(".works-page-cta a", works.contactLink);
+    setAttribute(".works-back", "href", language === "ru" ? "/?lang=ru" : "/");
+    setAttribute(".works-page-cta a", "href", language === "ru" ? "/?lang=ru#contact" : "/#contact");
+  }
+
+  function updateSeoMetadata(language) {
+    const isWorksPage = document.body.classList.contains("works-page");
+    const pageCopy = isWorksPage ? copy[language].works : copy[language].home;
+    const baseUrl = isWorksPage ? "https://mermerart.az/works.html" : "https://mermerart.az/";
+    const canonicalUrl = language === "ru" ? `${baseUrl}?lang=ru` : baseUrl;
+    setAttribute('link[rel="canonical"]', "href", canonicalUrl);
+    setMetaContent('meta[property="og:title"]', pageCopy.title);
+    setMetaContent('meta[property="og:description"]', pageCopy.description);
+    setMetaContent('meta[property="og:url"]', canonicalUrl);
+    setMetaContent('meta[property="og:locale"]', language === "ru" ? "ru_RU" : "az_AZ");
+
+    document.querySelectorAll("[data-language]").forEach((link) => {
+      const targetLanguage = link.dataset.language;
+      const suffix = targetLanguage === "ru" ? "?lang=ru" : "";
+      link.href = isWorksPage ? `works.html${suffix}` : `/${suffix}`;
+    });
   }
 
   function applyLanguage(language, persist = true) {
@@ -261,6 +287,7 @@
     applyCommon(language);
     if (document.body.classList.contains("works-page")) applyWorksPage(language);
     else applyHome(language);
+    updateSeoMetadata(language);
 
     if (persist) {
       try {
@@ -287,7 +314,14 @@
   };
 
   document.querySelectorAll("[data-language]").forEach((button) => {
-    button.addEventListener("click", () => applyLanguage(button.dataset.language));
+    button.addEventListener("click", (event) => {
+      event.preventDefault();
+      const url = new URL(window.location.href);
+      if (button.dataset.language === "ru") url.searchParams.set("lang", "ru");
+      else url.searchParams.delete("lang");
+      window.history.replaceState({}, "", `${url.pathname}${url.search}${url.hash}`);
+      applyLanguage(button.dataset.language);
+    });
   });
 
   applyLanguage(currentLanguage, false);

@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset
+  xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+  xmlns:xhtml="http://www.w3.org/1999/xhtml"
+>
+  <url>
+    <loc>https://mermerart.az/</loc>
+    <lastmod>2026-09-18</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>1.0</priority>
+    <xhtml:link rel="alternate" hreflang="az" href="https://mermerart.az/" />
+    <xhtml:link rel="alternate" hreflang="ru" href="https://mermerart.az/?lang=ru" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://mermerart.az/" />
+  </url>
+  <url>
+    <loc>https://mermerart.az/?lang=ru</loc>
+    <lastmod>2026-09-18</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.9</priority>
+    <xhtml:link rel="alternate" hreflang="az" href="https://mermerart.az/" />
+    <xhtml:link rel="alternate" hreflang="ru" href="https://mermerart.az/?lang=ru" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://mermerart.az/" />
+  </url>
+  <url>
+    <loc>https://mermerart.az/works.html</loc>
+    <lastmod>2026-09-18</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+    <xhtml:link rel="alternate" hreflang="az" href="https://mermerart.az/works.html" />
+    <xhtml:link rel="alternate" hreflang="ru" href="https://mermerart.az/works.html?lang=ru" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://mermerart.az/works.html" />
+  </url>
+  <url>
+    <loc>https://mermerart.az/works.html?lang=ru</loc>
+    <lastmod>2026-09-18</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="az" href="https://mermerart.az/works.html" />
+    <xhtml:link rel="alternate" hreflang="ru" href="https://mermerart.az/works.html?lang=ru" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://mermerart.az/works.html" />
+  </url>
+</urlset>

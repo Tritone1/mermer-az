@@ -106,24 +106,25 @@ img {
   letter-spacing: 0.08em;
 }
 
-.language-switcher button {
+.language-switcher a {
   padding: 0.3rem 0.1rem;
   border: 0;
   color: inherit;
   background: transparent;
   font: inherit;
   cursor: pointer;
+  text-decoration: none;
   transition: color 200ms ease;
 }
 
-.language-switcher button:hover,
-.language-switcher button:focus-visible,
-.language-switcher button[aria-pressed="true"] {
+.language-switcher a:hover,
+.language-switcher a:focus-visible,
+.language-switcher a[aria-current="true"] {
   color: var(--paper);
   outline: none;
 }
 
-.language-switcher button[aria-pressed="true"] {
+.language-switcher a[aria-current="true"] {
   border-bottom: 1px solid var(--brass);
 }
 
